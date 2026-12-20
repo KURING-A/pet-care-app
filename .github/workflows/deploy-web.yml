@@ -14,6 +14,7 @@ on:
       - 'index.html'
       - 'config.js'
       - 'manifest.json'
+      - 'privacy.html'
       - 'sw.js'
       - 'icons/**'
       - 'tools/build_www.py'
