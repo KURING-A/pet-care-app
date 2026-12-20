@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인정보처리방침 — 강아지 병원비·사료·최저가</title>
+<meta name="description" content="강아지 병원비·사료·최저가 앱의 개인정보처리방침">
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; background: #f6f7f9; color: #1b1d21; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; line-height: 1.7; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 18px 56px; }
+  h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .meta { color: #6b7280; font-size: 14px; margin: 0 0 22px; }
+  section { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px 18px 6px; margin: 0 0 14px; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  p, li { font-size: 15px; }
+  ul { padding-left: 20px; margin: 6px 0 12px; }
+  a { color: #2563eb; word-break: break-all; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0 14px; }
+  th, td { border: 1px solid #e5e7eb; padding: 8px; text-align: left; vertical-align: top; }
+  th { background: #f3f4f6; }
+  footer { color: #6b7280; font-size: 13px; margin-top: 18px; text-align: center; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #121417; color: #e6e8eb; }
+    section { background: #1b1e23; border-color: #2c3138; }
+    th { background: #22262c; }
+    th, td { border-color: #2c3138; }
+    .meta, footer { color: #9aa3af; }
+    a { color: #7ab0ff; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>개인정보처리방침</h1>
+  <p class="meta">앱 「강아지 병원비·사료·최저가」 (패키지 <code>io.github.kuring_a.petcare</code>) · 시행일 2026년 12월 20일</p>
+
+  <section>
+    <h2>1. 한눈에 보기</h2>
+    <ul>
+      <li>이 앱은 <strong>회원가입·로그인이 없습니다.</strong> 이름·전화번호·이메일·주소 같은 개인정보를 수집하지 않습니다.</li>
+      <li>앱에서 입력한 값(견종·몸무게·지역, 병원비 금액, 검사 항목 선택, 사료·최저가 검색어, 계산기 단위 값)은 <strong>기기의 앱 저장소(localStorage)에만</strong> 저장됩니다.</li>
+      <li>최저가 검색을 위해 <strong>검색어</strong>가 가격 조회 서버(Cloudflare Worker)로 전송되고, 가격 비교 사이트(에누리 가격비교)에서 상품을 찾아옵니다.</li>
+      <li>‘내 위치로 찾기’를 누를 때에만 <strong>위치 좌표</strong>를 읽어 주변 동물병원을 찾습니다(위치 권한은 사용자가 허용한 경우에만).</li>
+      <li>앱에는 광고가 없습니다. 다만 상품·지도 링크를 누르면 외부 브라우저로 이동하며, 일부 링크는 제휴(파트너스) 링크입니다.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>2. 수집하는 정보</h2>
+    <p>개발자는 앱을 통해 개인을 식별할 수 있는 정보를 수집·저장하지 않습니다.</p>
+    <table>
+      <thead><tr><th>구분</th><th>내용</th><th>어디로</th><th>보관</th></tr></thead>
+      <tbody>
+        <tr><td>기기 내 입력값</td><td>견종, 몸무게, 시·도, 병원비 금액, 진료 항목 선택, 사료 추천 설문(활동량·알레르기·고민), 검색어, 단위 계산기 값</td><td>전송하지 않음 (기기 내 저장만)</td><td>앱을 지우거나 앱 데이터를 삭제하면 함께 삭제</td></tr>
+        <tr><td>최저가 검색어</td><td>사용자가 입력한 사료·용품 검색어, 소형견 여부</td><td>가격 조회 서버(Cloudflare Worker) → 에누리 가격비교</td><td>서버에 저장하지 않음(결과를 5분~1일 캐시)</td></tr>
+        <tr><td>위치</td><td>‘내 위치로 찾기’를 누른 경우의 위도·경도</td><td>주변 동물병원 조회 서버</td><td>서버에 저장하지 않음</td></tr>
+        <tr><td>검색어</td><td>주변 병원 검색 시 입력한 동네 이름</td><td>주변 동물병원 조회 서버</td><td>서버에 저장하지 않음</td></tr>
+        <tr><td>상품 이미지 요청</td><td>상품 썸네일 주소</td><td>가격 조회 서버(이미지 프록시)</td><td>저장하지 않음</td></tr>
+      </tbody>
+    </table>
+    <p>위 정보는 쿠키·광고 식별자·계정 정보와 연결되지 않습니다.</p>
+  </section>
+
+  <section>
+    <h2>3. 기기 내 저장과 삭제</h2>
+    <p>입력한 값은 기기의 앱 저장소에만 남으며, Android 설정 → 애플리케이션 → 강아지 병원비·사료·최저가 → 저장공간에서 <strong>데이터 삭제</strong>를 누르거나 앱을 제거하면 모두 지워집니다. 앱 안에서는 각 화면의 ‘초기화’로 입력값을 되돌릴 수 있습니다.</p>
+  </section>
+
+  <section>
+    <h2>4. 이용하는 외부 서비스와 제휴 링크</h2>
+    <ul>
+      <li><strong>가격 조회</strong>: Cloudflare Worker를 거쳐 에누리 가격비교에서 상품 가격을 조회합니다.</li>
+      <li><strong>외부 쇼핑·지도 링크</strong>: 결과에서 ‘쿠팡에서 찾기’, ‘에누리에서 보기’, ‘네이버쇼핑’, ‘다나와’, ‘카카오맵’, ‘네이버지도’ 등을 누르면 앱이 아닌 기기의 기본 브라우저로 해당 사이트가 열립니다. 그 사이트의 개인정보처리방침과 쿠키 정책이 적용됩니다.</li>
+      <li><strong>쿠팡 파트너스</strong>: 쿠팡 링크에는 제휴 추적 값(예: <code>lptag=AF2801633</code>)이 붙습니다. 쿠팡에서 구매가 이루어지면 개발자가 일정 수수료를 받을 수 있으며, 이는 사용자의 가격에는 영향을 주지 않습니다. 쿠팡은 자체 쿠키로 방문·구매를 집계할 수 있습니다.</li>
+      <li>앱 화면 안에 광고(AdSense 등)는 표시되지 않습니다.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>5. 정보의 제3자 제공</h2>
+    <p>개발자는 사용자의 개인정보를 판매하거나 제3자에게 제공하지 않습니다. 위 4항의 외부 서비스 이용은 사용자가 해당 링크를 선택했을 때만 일어납니다.</p>
+  </section>
+
+  <section>
+    <h2>6. 아동의 개인정보</h2>
+    <p>이 앱은 만 18세 이상 성인 보호자를 대상으로 하며, 만 14세 미만 아동을 대상으로 하지 않습니다. 아동의 개인정보를 의도적으로 수집하지 않습니다.</p>
+  </section>
+
+  <section>
+    <h2>7. 안내 정보의 성격</h2>
+    <p>병원비·사료·최저가 정보는 공개 자료(농림축산식품부 동물병원 진료비용 현황 조사, 외부 가격비교 사이트 등)를 바탕으로 한 <strong>참고용 안내</strong>이며, 실제 진료비·가격은 병원·판매처마다 다릅니다. 의료적 진단이나 처방을 대신하지 않습니다.</p>
+  </section>
+
+  <section>
+    <h2>8. 변경 및 문의</h2>
+    <p>이 방침이 바뀌면 이 페이지에 새 시행일과 함께 게시합니다. 문의는 아래 이메일로 연락해 주세요.</p>
+    <p>이메일: <a href="mailto:kty01062439368@gmail.com">kty01062439368@gmail.com</a></p>
+  </section>
+
+  <footer>© 2026 강아지 병원비·사료·최저가</footer>
+</main>
+</body>
+</html>
