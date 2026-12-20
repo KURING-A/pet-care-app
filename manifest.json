@@ -1,0 +1,19 @@
+{
+  "name": "강아지 병원비·사료·최저가",
+  "short_name": "강아지 최저가",
+  "description": "우리 강아지 병원비 예상 합계, 사료 원재료·영양 판독, 용품 실시간 최저가를 한 화면에서. 회원가입 없음 · 무료.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f7f9",
+  "theme_color": "#ff9500",
+  "categories": ["shopping", "health", "lifestyle", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

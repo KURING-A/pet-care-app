@@ -1,0 +1,21 @@
+{
+  "appId": "io.github.kuring_a.petcare",
+  "appName": "강아지 병원비·사료·최저가",
+  "webDir": "www",
+  "server": {
+    "url": "https://kuring-a.github.io/pet-care-app/",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#F6F7F9"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "backgroundColor": "#F6F7F9",
+      "showSpinner": false
+    }
+  }
+}

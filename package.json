@@ -1,0 +1,18 @@
+{
+  "name": "pet-care-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "강아지 병원비·사료·최저가 — 안드로이드(Capacitor) 껍데기와 독립 웹 배포용 패키지",
+  "scripts": {
+    "build:www": "python3 tools/build_www.py",
+    "build:android": "python3 tools/build_www.py && npx cap add android && python3 tools/make_android_icons.py android/app/src/main/res && npx cap sync android",
+    "test:worker": "node --test tests/worker.test.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1"
+  }
+}
