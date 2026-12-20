@@ -1,0 +1,24 @@
+# 강아지 병원비·사료·최저가 — Cloudflare Worker 설정
+# 배포: cd worker && npx wrangler deploy
+#  → https://pet-care-api.auto-collage.workers.dev  (name + 계정 workers.dev 서브도메인)
+# 무료 티어: 하루 10만 요청 0원. 캐시는 Cache API(caches.default) 사용, KV 없음.
+name = "pet-care-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# 아래는 Secrets 로 넣는 키 / 바꿀 수 있는 값 (키는 코드·저장소에 적지 않는다)
+COUPANG_AF_ID = "AF2801633"
+
+# (선택) 쿠팡 파트너스 Open API — 쓰려면 주석을 풀고 `npx wrangler secret put` 으로 넣는다
+# COUPANG_ACCESS_KEY
+# COUPANG_SECRET_KEY
+
+# (선택) 나중에 직접 도메인을 붙일 때
+# routes = [
+#   { pattern = "api.example.com/api/*", custom_domain = true }
+# ]
+
+[observability]
+enabled = false

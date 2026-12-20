@@ -1,0 +1,15 @@
+{
+  "name": "pet-care-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "강아지 병원비·사료·최저가 — Cloudflare Worker 실시간 최저가 API (에누리 파싱 · 쿠팡 파트너스 lptag)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test ../tests/worker.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
