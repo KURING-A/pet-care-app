@@ -26,14 +26,18 @@ WWW = os.path.join(ROOT, 'www')
 HUB_INDEX = os.path.join(os.path.dirname(ROOT), 'pet-care-hub', 'index.html')
 
 # 루트에서 그대로 복사할 파일 — 여기 없는 파일은 앱에 들어가지 않는다
-FILES = ['index.html', 'config.js', 'manifest.json', 'sw.js', '.nojekyll', 'privacy.html']
-DIRS = ['icons']
+FILES = ['index.html', 'config.js', 'manifest.json', 'sw.js', '.nojekyll', 'privacy.html',
+         'robots.txt', 'sitemap.xml']
+DIRS = ['icons', 'guide']
 
 # 앱이 실제로 부르는 것 — 빠지면 빌드를 실패시킨다
 REQUIRED = [
     'index.html', 'config.js', 'manifest.json', 'sw.js',
     'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
     'icons/icon-foreground-512.png', 'icons/apple-touch-icon-180.png',
+    'privacy.html', 'robots.txt', 'sitemap.xml',
+    'guide/dog-hospital-cost.html', 'guide/dog-food-ingredients.html',
+    'guide/dog-tear-allergy-food.html', 'guide/dog-food-lowest-price.html',
 ]
 
 API_BASE_RE = re.compile(r"(apiBase\s*:\s*)(['\"])([^'\"]*)\2")
