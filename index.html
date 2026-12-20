@@ -44,7 +44,7 @@
   document.head.appendChild(s);
 })();
 </script>
-<meta name="petcare-build" content="2026-12-20.3">
+<meta name="petcare-build" content="2026-12-20.4">
 <style>
   :root{
     --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
@@ -3140,6 +3140,11 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
     var a = e.target && e.target.closest ? e.target.closest('a[href*="coupang.com"]') : null;
     if (a) trackEvent('coupang_click', { link_url: a.href, link_text: (a.textContent || '').trim().slice(0, 40) });
   }, true);
+
+  window.addEventListener('hashchange', function () {
+    var ht = String(location.hash || '').replace(/^#/, '').toLowerCase();
+    if (TABS.indexOf(ht) >= 0) showTab(ht);
+  });
 
   var startTab = SS.get('ui.tab');
   var hashTab = String(location.hash || '').replace(/^#/, '').toLowerCase();
