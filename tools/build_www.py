@@ -26,7 +26,7 @@ WWW = os.path.join(ROOT, 'www')
 HUB_INDEX = os.path.join(os.path.dirname(ROOT), 'pet-care-hub', 'index.html')
 
 # 루트에서 그대로 복사할 파일 — 여기 없는 파일은 앱에 들어가지 않는다
-FILES = ['index.html', 'config.js', 'manifest.json', 'sw.js', '.nojekyll']
+FILES = ['index.html', 'config.js', 'manifest.json', 'sw.js', '.nojekyll', 'privacy.html']
 DIRS = ['icons']
 
 # 앱이 실제로 부르는 것 — 빠지면 빌드를 실패시킨다
