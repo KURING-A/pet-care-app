@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kuring-a.github.io/pet-care-app/sitemap.xml

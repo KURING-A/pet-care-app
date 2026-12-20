@@ -3,8 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>강아지 병원비·사료·최저가</title>
-<meta name="petcare-build" content="2026-12-20.2">
+<title>강아지 병원비·사료·최저가 | 동물병원 진료비 계산·사료 성분 판독·최저가</title>
+<meta name="description" content="강아지 동물병원 진료비 공시 평균으로 예상 비용 계산과 3초 바가지 판독, 사료 65종 성분표 판독·고민별 추천, 용품 실시간 최저가 검색까지 무료로 한 화면에서 확인하세요. 회원가입 없음.">
+<meta name="keywords" content="강아지 병원비, 동물병원 진료비, 초진 진찰료, 강아지 X-ray 비용, 강아지 사료 추천, 사료 성분표, 강아지 용품 최저가">
+<meta name="robots" content="index, follow">
+<meta name="author" content="KURING-A">
+<meta name="google-site-verification" content="IIoaS5rUN9BmysqCzaBXRN0igYI3QjAh_RH2JcyFe9U" />
+<link rel="canonical" href="https://kuring-a.github.io/pet-care-app/">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="강아지 병원비·사료·최저가">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="https://kuring-a.github.io/pet-care-app/">
+<meta property="og:title" content="강아지 병원비·사료·최저가 | 동물병원 진료비 계산·사료 성분 판독·최저가">
+<meta property="og:description" content="강아지 동물병원 진료비 공시 평균으로 예상 비용 계산과 3초 바가지 판독, 사료 65종 성분표 판독·고민별 추천, 용품 실시간 최저가 검색까지 무료로 한 화면에서.">
+<meta property="og:image" content="https://kuring-a.github.io/pet-care-app/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="강아지 병원비·사료·최저가 | 동물병원 진료비 계산·사료 성분 판독·최저가">
+<meta name="twitter:description" content="강아지 동물병원 진료비 계산, 사료 65종 성분 판독·고민별 추천, 용품 실시간 최저가 검색을 무료로.">
+<meta name="twitter:image" content="https://kuring-a.github.io/pet-care-app/icons/icon-512.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"강아지 병원비·사료·최저가","url":"https://kuring-a.github.io/pet-care-app/","description":"농림축산식품부 동물병원 진료비 공시 평균으로 예상 진료비 계산과 3초 바가지 판독, 국내 시판 사료 65종 공식 성분표 판독·고민별 추천, 용품 실시간 최저가 검색을 무료로 제공하는 강아지 보호자용 도구.","applicationCategory":"HealthApplication","applicationSubCategory":"반려견 병원비·사료 정보","operatingSystem":"Any (Android app · Web)","browserRequirements":"Chrome, Safari, Edge 최신 버전","inLanguage":"ko","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"image":"https://kuring-a.github.io/pet-care-app/icons/icon-512.png","featureList":["동물병원 진료비 공시 평균 계산","3초 바가지 판독기","사료 65종 성분표 판독","고민별 3초 사료 추천","용품 실시간 최저가 검색","100g당 단가 비교 계산기","주변 동물병원 찾기"],"publisher":{"@type":"Organization","name":"KURING-A","url":"https://github.com/KURING-A"},"datePublished":"2026-12-20","dateModified":"2026-12-20"}
+</script>
+<!-- GA4 (Google Analytics 4) — 웹 전용. Capacitor 안드로이드 앱 WebView 에서는 전송하지 않는다 -->
+<script>
+(function(){
+  try {
+    if (window.Capacitor) {
+      if (typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) return;
+      if (typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() !== 'web') return;
+    }
+    if (/^(capacitor|ionic):$/i.test(location.protocol)) return;
+  } catch (e) {}
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  window.gtag('config', 'G-PG54WRC303');
+  var s = document.createElement('script'); s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=G-PG54WRC303';
+  document.head.appendChild(s);
+})();
+</script>
+<meta name="petcare-build" content="2026-12-20.3">
 <style>
   :root{
     --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
@@ -646,6 +686,18 @@
      미니앱·app.py 백엔드(http)에서는 기존처럼 상대경로 api/... 를 그대로 부른다. */
   var PUBLIC_API_BASE = 'https://pet-care-api.auto-collage.workers.dev';
   var IS_FILE = location.protocol === 'file:';
+  /* GA4 이벤트 도우미 — 고정 이벤트: vet_calc, food_reco, price_search, coupang_click, hospital_search */
+  var _tracked = {};
+  var TRACK_READY = false;
+  function trackEvent(name, params) {
+    try { if (typeof window.gtag === 'function') window.gtag('event', name, params || {}); } catch (e) {}
+  }
+  function trackEventOnce(name, key, params) {
+    var k = name + ':' + key;
+    if (_tracked[k]) return;
+    _tracked[k] = 1;
+    trackEvent(name, params);
+  }
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -1032,6 +1084,10 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
     $('#miniAvg').textContent = fmt(avgSum) + '원';
     updateMiniBar();
     renderBillJudge();
+    if (TRACK_READY && sel.length) {
+      var vsig = sel.map(function (it) { return it.id; }).join(',') + '|' + dogState.weight + '|' + dogState.region;
+      trackEventOnce('vet_calc', vsig, { items: sel.length, total: Math.round(avgSum), region: rname, weight_kg: dogState.weight });
+    }
   }
 
   /* ════════════════════ 3초 바가지 판독기 (견적·영수증 금액 비교) ════════════════════ */
@@ -1047,6 +1103,8 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
       billState.raw = inp.value;
       LS.set(BILL_KEY, inp.value);
       renderBillJudge();
+      var bn = billAmount();
+      if (TRACK_READY && bn !== null) trackEventOnce('vet_calc', 'bill|' + bn, { mode: 'bill_judge', amount: bn, region: sidoName(dogState.region) });
     });
     inp.addEventListener('blur', function () {
       var n = billAmount();
@@ -1556,6 +1614,7 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
         foodState.concern = c.id;
         LS.set('food.concern', c.id);
         renderReco();
+        trackEvent('food_reco', { concern: c.id });
       });
       wrap.appendChild(b);
     });
@@ -2134,7 +2193,7 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
 
   function ensurePriceSearch() {
     if (priceState.loaded || priceState.loading) return;
-    runSearch(priceState.q);
+    runSearch(priceState.q, { auto: true });
   }
 
   function updateOtherLinks(q, links) {
@@ -2279,6 +2338,7 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
     $('#priceRefresh').disabled = true;
     updateOtherLinks(q, null);
     renderPriceLoading(q);
+    trackEvent('price_search', { search_term: q, auto: opts.auto ? 1 : 0, fresh: opts.fresh ? 1 : 0 });
 
     function fetchPriceOnce(usePublic, fresh) {
       var url = (usePublic && PUBLIC_API_BASE ? PUBLIC_API_BASE + '/' : '') + 'api/price?q=' + encodeURIComponent(q) + (fresh ? '&fresh=1' : '');
@@ -2612,7 +2672,7 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
 
   function ensureHosp() {
     if (hospState.loaded || hospState.loading) return;
-    runHospSearch({ q: defaultHospQuery(), lat: null, lon: null });
+    runHospSearch({ q: defaultHospQuery(), lat: null, lon: null, auto: true });
   }
 
   function setHospStatus(text) {
@@ -2648,6 +2708,7 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
     var lon = opts.lon !== undefined ? opts.lon : null;
     var byGeo = lat !== null && lon !== null;
     if (!byGeo && !q) { $('#hospQuery').focus(); return; }
+    trackEvent('hospital_search', { by_geo: byGeo ? 1 : 0, query: byGeo ? '' : q, auto: opts.auto ? 1 : 0 });
     if (byGeo) {
       hospState.lat = lat; hospState.lon = lon;
     } else {
@@ -3075,8 +3136,16 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
     });
   });
 
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href*="coupang.com"]') : null;
+    if (a) trackEvent('coupang_click', { link_url: a.href, link_text: (a.textContent || '').trim().slice(0, 40) });
+  }, true);
+
   var startTab = SS.get('ui.tab');
+  var hashTab = String(location.hash || '').replace(/^#/, '').toLowerCase();
+  if (TABS.indexOf(hashTab) >= 0) startTab = hashTab;
   showTab(TABS.indexOf(startTab) >= 0 ? startTab : 'vet', false);
+  TRACK_READY = true;
 })();
 </script>
 </body>

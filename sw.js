@@ -6,7 +6,7 @@
    · 최저가 검색 결과는 캐시하지 않는다: API 는 다른 출처(Cloudflare Worker)라 이 핸들러가 가로채지 않는다.
    · 외부 출처 요청은 건드리지 않는다.
    · 캐시 버전은 VERSION 하나로 관리하고 활성화할 때 이전 pc-shell-* 캐시를 지운다. */
-const VERSION = 'pc-shell-v1.2.0';
+const VERSION = 'pc-shell-v1.3.0';
 const SHELL = [
   './', './index.html', './config.js', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png',
@@ -46,6 +46,8 @@ function isPageRequest(req, url) {
 
 async function networkFirstPage(url) {
   const cache = await caches.open(VERSION);
+  /* 앱 셸(루트·index.html) 요청인지 — 가이드·약관 페이지는 따로 캐시한다 */
+  const isAppShell = /\/$/.test(url.pathname) || /\/index\.html$/.test(url.pathname);
   try {
     const pretty = prettyUrl(url) || url.href;
     const res = await fetch(pretty, {
@@ -53,11 +55,19 @@ async function networkFirstPage(url) {
     });
     if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : '0'));
     const clean = await withoutRedirect(res.clone());
-    /* 오프라인 폴백용으로 최신 HTML 을 캐시에 갱신해 둔다 */
-    cache.put(INDEX_URL, clean.clone()).catch(() => {});
-    cache.put(ROOT_URL, clean.clone()).catch(() => {});
+    /* 오프라인 폴백용으로 최신 HTML 을 캐시에 갱신해 둔다 (앱 셸과 가이드 페이지를 섞지 않는다) */
+    if (isAppShell) {
+      cache.put(INDEX_URL, clean.clone()).catch(() => {});
+      cache.put(ROOT_URL, clean.clone()).catch(() => {});
+    } else {
+      cache.put(url.href, clean.clone()).catch(() => {});
+    }
     return clean;
   } catch (e) {
+    if (!isAppShell) {
+      const own = await cache.match(url.href, { ignoreSearch: true });
+      return own || Response.error();
+    }
     const hit = await cache.match(INDEX_URL, { ignoreSearch: true })
       || await caches.match(INDEX_URL, { ignoreSearch: true });
     return hit || Response.error();
