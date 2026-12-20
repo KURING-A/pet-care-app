@@ -1,0 +1,65 @@
+name: deploy-web
+
+# 독립 웹(GitHub Pages) 배포 — www/ 빌드 결과를 그대로 올린다.
+#  · tools/build_www.py 가 www/index.html 에 config.js 를 끼워 넣고
+#    www/config.js 의 apiBase 에 PETCARE_API_BASE(저장소 변수)를 적는다.
+#  · GitHub 저장소 Settings → Pages → Source 를 "GitHub Actions" 로 한 번 바꿔 둔다.
+#  · 주소: https://<사용자>.github.io/<저장소>/   (저장소 이름이 pet-care-app 이면 https://kuring-a.github.io/pet-care-app/)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'config.js'
+      - 'manifest.json'
+      - 'sw.js'
+      - 'icons/**'
+      - 'tools/build_www.py'
+      - '.github/workflows/deploy-web.yml'
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 가져오기
+        uses: actions/checkout@v4
+
+      - name: www/ 빌드 (API_BASE 주입)
+        env:
+          PETCARE_API_BASE: ${{ vars.PETCARE_API_BASE }}
+        run: |
+          set -euo pipefail
+          if [ -n "${PETCARE_API_BASE:-}" ]; then
+            python3 tools/build_www.py --api-base "$PETCARE_API_BASE" --require-api-base
+          else
+            python3 tools/build_www.py --require-api-base
+          fi
+          grep -n 'apiBase:' www/config.js
+          ls -la www
+
+      - name: Pages 아티팩트 업로드
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Pages 배포
+        id: deployment
+        uses: actions/deploy-pages@v4

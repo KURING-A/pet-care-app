@@ -1,0 +1,244 @@
+name: build-android-aab
+
+# 강아지 병원비·사료·최저가 — Worker 테스트를 통과하면 Capacitor 로 감싸
+# Play 스토어용 .aab 와 직접 설치용 .apk 를 만든다.
+# - 저장소 루트의 정적 사이트(index.html·config.js …)를 www/ 로 모아 앱에 넣는다.
+# - 산출물(Artifacts): pet-care-app-<run>-<signed|testsigned>.aab / .apk
+#
+# 서명 키(Play 업로드용)는 저장소에 두지 않는다. 아래 Secrets 를 넣으면 그 키로 서명하고,
+# 없으면 임시 키로 서명해 'testsigned' 로 표시한다(설치·검증은 되지만 Play 업로드 불가).
+#   ANDROID_KEYSTORE_BASE64   : android.keystore 파일을 base64 로 인코딩한 문자열
+#   ANDROID_KEYSTORE_PASSWORD : 키스토어 비밀번호
+#   ANDROID_KEY_ALIAS         : 키 별칭 (업로드 키는 upload / 기본 android)
+#   ANDROID_KEY_PASSWORD      : 키 비밀번호 (없으면 키스토어 비밀번호 사용)
+#
+# API 주소(Cloudflare Worker URL): 저장소 변수 PETCARE_API_BASE 또는 수동 실행 입력 api_base.
+#   둘 다 없으면 저장소 config.js 에 적힌 apiBase 를 그대로 쓴다.
+#   (Worker 배포: cd worker && npx wrangler deploy → https://pet-care-api.auto-collage.workers.dev)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'versionName (예: 1.0.0)'
+        required: false
+        default: '1.0.0'
+      api_base:
+        description: 'Cloudflare Worker URL (비우면 저장소 변수/ config.js 값 사용)'
+        required: false
+        default: ''
+  push:
+    paths:
+      - 'index.html'
+      - 'config.js'
+      - 'manifest.json'
+      - 'sw.js'
+      - 'package.json'
+      - 'capacitor.config.json'
+      - 'icons/**'
+      - 'tools/**'
+      - 'worker/**'
+      - 'tests/**'
+      - '.github/workflows/build-android-aab.yml'
+
+concurrency:
+  group: android-aab-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 저장소 가져오기
+        uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Worker·config 단위 테스트
+        run: node --test tests/*.test.mjs
+
+  build-aab:
+    needs: test-worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      APP_ID: io.github.kuring_a.petcare
+      VERSION_NAME: ${{ github.event.inputs.version_name || '1.0.0' }}
+      PETCARE_API_BASE: ${{ github.event.inputs.api_base || vars.PETCARE_API_BASE }}
+    steps:
+      - name: 저장소 가져오기
+        uses: actions/checkout@v4
+
+      - name: Node 22 (Capacitor 8 CLI 요구)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Java 21 (Capacitor 8 / AGP 8.13)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # android-actions/setup-android@v3 는 내부에서 `sdkmanager tools` 를 호출하는데
+      # 이 패키지가 SDK 저장소에서 사라져 죽는다(auto-collage 워크플로에서 확인).
+      # ubuntu-latest 러너 기본 SDK(ANDROID_HOME)를 그대로 쓰고 필요한 패키지만 설치한다.
+      - name: Android SDK 준비 (러너 기본 SDK 사용)
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "SDK=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SM=""
+          if command -v sdkmanager > /dev/null 2>&1; then SM="$(command -v sdkmanager)"; fi
+          if [ -z "$SM" ]; then
+            for c in "$SDK"/cmdline-tools/*/bin/sdkmanager; do
+              if [ -x "$c" ]; then SM="$c"; break; fi
+            done
+          fi
+          echo "sdkmanager=$SM"
+          test -n "$SM"
+          yes | "$SM" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SM" --sdk_root="$SDK" --install "platform-tools" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0" < /dev/null
+          "$SM" --sdk_root="$SDK" --list_installed | head -40
+
+      - name: 웹 자산을 www/ 로 모으기 (config.js 에 Worker API_BASE 주입)
+        run: |
+          set -euo pipefail
+          if [ -n "${PETCARE_API_BASE:-}" ]; then
+            python3 tools/build_www.py --api-base "$PETCARE_API_BASE" --require-api-base
+          else
+            python3 tools/build_www.py --require-api-base
+          fi
+          echo "--- www/config.js apiBase ---"
+          grep -n 'apiBase:' www/config.js
+          grep -q '<script src="config.js"></script>' www/index.html
+          grep -q 'api/price' www/index.html
+          echo "config.js 삽입·상대경로 api/price 확인 OK"
+
+      - name: Capacitor 설치 (package.json 기준)
+        run: |
+          npm install --no-audit --no-fund
+          node -e "const p=require('./package.json');console.log('deps',JSON.stringify(p.dependencies))"
+          npx cap --version
+
+      - name: 안드로이드 프로젝트 생성 + 런처 아이콘 심기
+        run: |
+          npx cap add android
+          python3 -m pip install --quiet --break-system-packages pillow \
+            || python3 -m pip install --quiet --user pillow \
+            || pip3 install --quiet pillow
+          python3 -c "import PIL; print('Pillow', PIL.__version__)"
+          python3 tools/make_android_icons.py android/app/src/main/res
+          npx cap sync android
+          test -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          test -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
+          grep -q 'FFA133' android/app/src/main/res/values/ic_launcher_background.xml
+          echo "런처 아이콘 적용 OK"
+
+      - name: 패키지 이름·SDK 확인 (Play 업로드 전제)
+        run: |
+          F=$(ls android/app/build.gradle* | head -1)
+          echo "빌드 파일: $F"
+          grep -nE 'applicationId|compileSdk|targetSdk' "$F" android/variables.gradle || true
+          grep -q "applicationId \"${APP_ID}\"" "$F" || { echo "::error title=패키지 이름::applicationId 가 ${APP_ID} 가 아닙니다."; exit 1; }
+          grep -qE 'targetSdkVersion *= *36' android/variables.gradle || { echo "::error title=targetSdk::variables.gradle 의 targetSdkVersion 이 36 이 아닙니다."; exit 1; }
+          echo "appId=${APP_ID} · targetSdk=36 확인 OK"
+
+      - name: versionCode·versionName 넣기
+        run: |
+          F=$(ls android/app/build.gradle* | head -1)
+          echo "빌드 파일: $F"
+          sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode ${GITHUB_RUN_NUMBER}/" "$F"
+          sed -i -E "s/versionName[[:space:]]+\"[^\"]*\"/versionName \"${VERSION_NAME}\"/" "$F"
+          grep -nE 'versionCode|versionName|applicationId' "$F"
+
+      - name: release .aab · .apk 빌드 (서명 전)
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease assembleRelease
+
+      - name: 서명 전 산출물 보관
+        run: |
+          AAB=$(find android/app/build/outputs/bundle/release -name '*.aab' | head -1)
+          APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          cp "$AAB" "pet-care-app-${GITHUB_RUN_NUMBER}-unsigned.aab"
+          cp "$APK" "pet-care-app-${GITHUB_RUN_NUMBER}-unsigned.apk"
+          ls -lh pet-care-app-${GITHUB_RUN_NUMBER}-unsigned.*
+
+      - name: 서명 키 준비
+        id: key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$KS_PW" ]; then
+            echo "$KS_B64" | base64 -d > android.keystore
+            echo "mode=signed" >> "$GITHUB_OUTPUT"
+            echo "Play 업로드용 키로 서명합니다."
+          else
+            keytool -genkeypair -v -keystore android.keystore \
+              -alias android -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass testsign123 -keypass testsign123 \
+              -dname "CN=pet-care-app test, OU=CI, O=pet-care-app, C=KR"
+            echo "mode=testsigned" >> "$GITHUB_OUTPUT"
+            echo "::warning title=테스트 서명::서명 키 Secret 이 없어 임시 키로 서명했습니다. 이 .aab 는 Play 에 업로드할 수 없습니다."
+          fi
+          echo "KS_PW_OK=$([ -n "$KS_PW" ] && echo yes || echo no)"
+
+      - name: .aab 서명 (jarsigner)
+        env:
+          KS_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          AAB=$(find android/app/build/outputs/bundle/release -name '*.aab' | head -1)
+          echo "대상: $AAB"
+          ALIAS="${ALIAS:-android}"
+          if [ "${{ steps.key.outputs.mode }}" = "signed" ]; then PASS="$KS_PW"; else PASS="testsign123"; fi
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore android.keystore -storepass "$PASS" -keypass "${KEY_PW:-$PASS}" \
+            "$AAB" "$ALIAS"
+          jarsigner -verify "$AAB" && echo "서명 확인 OK"
+          OUT="pet-care-app-${GITHUB_RUN_NUMBER}-${{ steps.key.outputs.mode }}.aab"
+          cp "$AAB" "$OUT"
+          ls -lh "$OUT"
+
+      - name: .apk 정렬·서명 (zipalign + apksigner)
+        env:
+          KS_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          echo "대상: $APK"
+          ALIAS="${ALIAS:-android}"
+          if [ "${{ steps.key.outputs.mode }}" = "signed" ]; then PASS="$KS_PW"; else PASS="testsign123"; fi
+          BT="$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)"
+          echo "build-tools: $BT"
+          "$BT/zipalign" -f -p 4 "$APK" app-aligned.apk
+          OUT="pet-care-app-${GITHUB_RUN_NUMBER}-${{ steps.key.outputs.mode }}.apk"
+          "$BT/apksigner" sign --ks android.keystore --ks-key-alias "$ALIAS" \
+            --ks-pass "pass:$PASS" --key-pass "pass:${KEY_PW:-$PASS}" \
+            --out "$OUT" app-aligned.apk
+          "$BT/apksigner" verify --print-certs "$OUT"
+          ls -lh "$OUT"
+
+      - name: .aab · .apk 업로드
+        uses: actions/upload-artifact@v4
+        with:
+          name: pet-care-app-android-${{ github.run_number }}
+          path: |
+            pet-care-app-${{ github.run_number }}-*.aab
+            pet-care-app-${{ github.run_number }}-*.apk
+          if-no-files-found: error
+          retention-days: 30
