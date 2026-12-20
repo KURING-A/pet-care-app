@@ -1,0 +1,13 @@
+# 빌드·도구 산출물 — 저장소에는 원본 소스만 둔다
+__pycache__/
+www/
+android/
+node_modules/
+.gradle/
+build/
+.wrangler/
+.dev.vars
+*.aab
+*.apk
+*.keystore
+*.jks
