@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>강아지 병원비·사료·최저가</title>
-<meta name="petcare-build" content="2026-12-20.1">
+<meta name="petcare-build" content="2026-12-20.2">
 <style>
   :root{
     --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
@@ -585,6 +585,7 @@
         <a class="lbtn" id="lnkCoupang" href="https://www.coupang.com/" target="_blank" rel="noopener">쿠팡 가격순 <span>열기</span></a>
         <a class="lbtn" id="lnkDanawa" href="https://search.danawa.com/" target="_blank" rel="noopener">다나와 가격비교 <span>열기</span></a>
       </div>
+      <p class="note section-note" id="coupangNote">이 화면에는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받는 링크가 포함될 수 있습니다.</p>
     </section>
 
     <section class="card" id="unitCalc">
@@ -625,7 +626,7 @@
 
     <section class="card" id="hospFees" aria-label="지역 공시 진료비" hidden></section>
 
-    <p class="note section-note" id="hospSource">출처: 병원 정보·평점·후기는 Kakao Map·Google Maps, 진료비는 농림축산식품부 동물병원 진료비용 현황 조사 공개(animalclinicfee.or.kr)의 시·군·구 공시 평균이에요. 개별 병원의 실제 진료비는 병원마다 달라요.</p>
+    <p class="note section-note" id="hospSource">출처: 병원 정보는 행정안전부 동물병원 인허가 정보·Kakao Map·Google Maps, 진료비는 농림축산식품부 동물병원 진료비용 현황 조사 공개(animalclinicfee.or.kr)의 시·군·구 공시 평균이에요. 개별 병원의 실제 진료비는 병원마다 달라요.</p>
   </section>
 </div>
 
@@ -2621,7 +2622,7 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
 
   function renderHospLoading(q, byGeo) {
     $('#hospTitle').textContent = (byGeo ? '내 위치' : '‘' + q + '’') + ' 주변 동물병원 찾는 중';
-    setHospStatus('Kakao Map·Google Maps에서 찾고 있어요…');
+    setHospStatus('주변 동물병원을 찾고 있어요…');
     var list = $('#hospList');
     list.replaceChildren();
     for (var i = 0; i < 3; i++) {
@@ -2656,8 +2657,8 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
     }
     hospState.wkg = hospWkg();
     var reqId = ++hospState.reqId;
-    if (IS_FILE) {
-      // 단독 HTML: 병원 목록 서버(/api/hospitals)가 없으니 지도 앱 새 창 링크로 바로 안내한다
+    if (IS_FILE && !PUBLIC_API_BASE) {
+      // 단독 HTML(공개 Worker 주소도 없음): 지도 앱 새 창 링크로 바로 안내한다
       hospState.loading = false;
       hospState.loaded = true;
       hospState.data = null;
@@ -2667,7 +2668,7 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
     }
     hospState.loading = true;
     hospState.loaded = true;
-    var url = 'api/hospitals?wkg=' + hospState.wkg + (opts.fresh ? '&fresh=1' : '');
+    var url = ((IS_FILE && PUBLIC_API_BASE) ? PUBLIC_API_BASE + '/' : '') + 'api/hospitals?wkg=' + hospState.wkg + (opts.fresh ? '&fresh=1' : '');
     if (byGeo) url += '&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon);
     else url += '&q=' + encodeURIComponent(q);
     $('#hospRefresh').disabled = true;
@@ -2698,14 +2699,14 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
     });
   }
 
-  /* 병원 목록 서버를 못 쓸 때(단독 HTML file://, 응답 실패) 지도 검색 새 창 링크 + 내장 시·도 공시 진료비로 안내 */
+  /* 병원 목록을 못 가져왔을 때(서버 응답 실패·단독 파일) 지도 검색 새 창 링크 + 내장 시·도 공시 진료비로 안내 */
   function renderHospFallback(q, byGeo, failed) {
     var label = byGeo ? '내 위치' : '‘' + q + '’';
     $('#hospTitle').textContent = label + ' 주변 동물병원';
     hospState.statusBase = '';
     setHospStatus(failed
-      ? '실시간 병원 목록 서버에 연결하지 못했어요. 지도에서 바로 찾아볼 수 있게 연결했어요.'
-      : '단독 파일로 열려 실시간 병원 목록 대신 지도에서 바로 찾아볼 수 있게 연결했어요.');
+      ? '병원 목록을 불러오지 못했어요. 지도 앱에서 바로 찾아볼 수 있게 연결했어요.'
+      : '지도 앱에서 바로 찾아볼 수 있게 연결했어요.');
     var list = $('#hospList');
     list.replaceChildren();
     var box = el('div', 'hosp-msg');
@@ -2724,7 +2725,7 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
       links.appendChild(a);
     });
     box.appendChild(links);
-    if (failed && !IS_FILE) {
+    if (failed && (!IS_FILE || PUBLIC_API_BASE)) {
       var b = el('button', 'btn-soft', '다시 시도');
       b.type = 'button';
       b.addEventListener('click', function () {
@@ -2732,7 +2733,7 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
       });
       box.appendChild(b);
     }
-    box.appendChild(el('p', 'caption', '실시간 병원 평점·후기·영업시간과 시·군·구 공시 진료비는 서버에 연결된 미니앱·앱에서 볼 수 있어요. 아래는 이 파일에 내장된 시·도 공시 진료비예요.'));
+    box.appendChild(el('p', 'caption', '병원 평점·후기·영업시간은 지도 앱에서 바로 확인할 수 있어요. 아래는 이 화면에 내장된 시·도 공시 진료비예요.'));
     list.appendChild(box);
     renderHospOfflineFees();
   }
@@ -2867,8 +2868,6 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
       if (h.rating_count !== null && h.rating_count !== undefined) {
         meta.appendChild(el('span', '', '리뷰 ' + h.rating_count + '건'));
       }
-    } else {
-      meta.appendChild(el('span', '', '구글 평점 없음'));
     }
     if (h.distance_text) meta.appendChild(el('span', 'hdist', h.distance_text));
     card.appendChild(meta);
@@ -2928,15 +2927,15 @@ var VET_ITEMS_RAW = [{"id":"first","cat":"exam","name":"초진 진찰료","w":1,
         rbox.appendChild(more);
       }
       card.appendChild(rbox);
-    } else if (h.blog_review_count && h.kakao_url && /^https:\/\//.test(h.kakao_url)) {
+    } else if (h.kakao_url && /^https:\/\//.test(h.kakao_url)) {
       var rbox2 = el('div', 'hrev');
       var hd = el('div', 'hrev-head');
-      hd.appendChild(el('span', '', '후기 ' + h.blog_review_count + '건'));
+      hd.appendChild(el('span', '', h.blog_review_count ? ('후기 ' + h.blog_review_count + '건') : '평점·후기'));
       rbox2.appendChild(hd);
       var more2 = document.createElement('a');
       more2.className = 'hrev-more';
       more2.href = h.kakao_url; more2.target = '_blank'; more2.rel = 'noopener';
-      more2.textContent = '카카오맵에서 후기 더보기 →';
+      more2.textContent = '카카오맵에서 후기 보기 →';
       rbox2.appendChild(more2);
       card.appendChild(rbox2);
     }

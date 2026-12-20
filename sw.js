@@ -6,7 +6,7 @@
    · 최저가 검색 결과는 캐시하지 않는다: API 는 다른 출처(Cloudflare Worker)라 이 핸들러가 가로채지 않는다.
    · 외부 출처 요청은 건드리지 않는다.
    · 캐시 버전은 VERSION 하나로 관리하고 활성화할 때 이전 pc-shell-* 캐시를 지운다. */
-const VERSION = 'pc-shell-v1.1.0';
+const VERSION = 'pc-shell-v1.2.0';
 const SHELL = [
   './', './index.html', './config.js', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png',
